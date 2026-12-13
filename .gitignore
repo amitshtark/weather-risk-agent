@@ -5,3 +5,6 @@ __pycache__/
 .pytest_cache/
 data/app.db
 evals/reports/
+
+# AI session export: delivered separately (contains personal data), kept locally only
+docs/session/*.zip
