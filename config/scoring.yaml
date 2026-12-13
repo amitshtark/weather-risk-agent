@@ -1,0 +1,61 @@
+# Deterministic risk scoring. Every number here is an explicit assumption;
+# change it here, never in code. See docs/DECISIONS.md (D3, D5).
+
+# Component weights inside a hazard category. If a category has no signal for
+# a component (e.g. hurricane has no observed metric), its weight is
+# redistributed proportionally across the remaining components.
+weights:
+  nri: 0.5           # FEMA NRI expected-annual-loss-rate national percentile (long-term, modelled)
+  observed: 0.3      # Open-Meteo reanalysis, last N complete calendar years (recent climate)
+  declarations: 0.2  # OpenFEMA federally declared disasters, last M years (realised disruption)
+
+overall:
+  max_weight: 0.5    # overall = max_weight * max(categories) + mean_weight * mean(categories)
+  mean_weight: 0.5
+
+tiers:               # applied to overall and to each category
+  low_below: 35
+  high_above: 60
+
+observed_window_years: 5        # last 5 complete calendar years
+declarations_window_years: 20
+
+categories:
+  winter:
+    label: Winter (snow, ice, extreme cold)
+    nri_hazards: [WNTW, ISTM]   # Winter Weather, Ice Storm. Cold Wave is excluded: in NRI it is
+                                # driven by agricultural loss (e.g. Miami scores 91), not logistics.
+    observed:                   # category observed score = mean of the normalised metrics
+      - {metric: snow_days, cap_per_year: 25}          # days with snowfall >= 1 cm
+      - {metric: extreme_cold_days, cap_per_year: 40}  # days with min temp < -10 C
+    declaration_types: [Winter Storm, Snowstorm, Severe Ice Storm, Freezing]
+    declarations_cap: 4         # events in window that map to 100
+  hurricane:
+    label: Hurricane / tropical storm
+    nri_hazards: [HRCN]
+    observed: []                # reanalysis gusts do not resolve hurricanes (see DECISIONS D5)
+    declaration_types: [Hurricane, Tropical Storm, Typhoon]
+    declarations_cap: 6
+  flood:
+    label: Flooding (inland and coastal)
+    nri_hazards: [IFLD, CFLD]   # Inland Flooding, Coastal Flooding
+    observed:
+      - {metric: heavy_rain_days, cap_per_year: 5}     # days with precipitation > 50 mm
+    declaration_types: [Flood, Coastal Storm, Dam/Levee Break]
+    declarations_cap: 5
+  severe_storm:
+    label: Severe storms (tornado, wind, hail)
+    nri_hazards: [TRND, SWND, HAIL]
+    observed:
+      - {metric: strong_gust_days, cap_per_year: 10}   # days with max gust > 70 km/h
+    declaration_types: [Severe Storm, Severe Storm(s), Tornado]
+    declarations_cap: 6
+
+# Thresholds that define the observed metrics (used by scoring and by get_weather_stat).
+metric_thresholds:
+  snow_day_cm: 1.0
+  measurable_snow_cm: 0.1
+  extreme_cold_c: -10.0
+  heavy_rain_mm: 50.0
+  strong_gust_kmh: 70.0
+  extreme_gust_kmh: 90.0

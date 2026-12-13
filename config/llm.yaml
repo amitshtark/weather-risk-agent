@@ -1,0 +1,14 @@
+# LLM settings (Gemini). Models are tried in order: primary first, then fallbacks.
+models:
+  - gemini-3.5-flash-lite      # stable, pinned
+  - gemini-flash-lite-latest   # alias, safety net (may change behind the scenes)
+  - gemini-3.1-flash-lite      # different model: survives capacity errors on 3.5
+# Aliases such as gemini-flash-lite-latest exist only on v1beta (v1 returns 404);
+# google-genai 3.9 defaults to v1, so pin the version explicitly.
+api_version: v1beta
+max_tool_rounds: 6
+# SDK-level HTTP retry (google-genai HttpRetryOptions). Retries 408/429/5xx.
+retry:
+  attempts: 3
+  initial_delay: 1.0
+  max_delay: 10.0

@@ -1,0 +1,16 @@
+# Distribution hubs. Coordinates are city centres (assumption: the real
+# facility sits inside the same county). county_fips keys FEMA NRI + OpenFEMA.
+hubs:
+  - {id: chicago,      name: Chicago,      state: IL, region: midwest, lat: 41.88, lon: -87.63,  county_fips: "17031", county: Cook}
+  - {id: minneapolis,  name: Minneapolis,  state: MN, region: midwest, lat: 44.98, lon: -93.27,  county_fips: "27053", county: Hennepin}
+  - {id: indianapolis, name: Indianapolis, state: IN, region: midwest, lat: 39.77, lon: -86.16,  county_fips: "18097", county: Marion}
+  - {id: columbus,     name: Columbus,     state: OH, region: midwest, lat: 39.96, lon: -83.00,  county_fips: "39049", county: Franklin}
+  - {id: kansas_city,  name: Kansas City,  state: MO, region: midwest, lat: 39.10, lon: -94.58,  county_fips: "29095", county: Jackson}
+  - {id: detroit,      name: Detroit,      state: MI, region: midwest, lat: 42.33, lon: -83.05,  county_fips: "26163", county: Wayne}
+  - {id: miami,        name: Miami,        state: FL, region: south,   lat: 25.76, lon: -80.19,  county_fips: "12086", county: Miami-Dade}
+  - {id: houston,      name: Houston,      state: TX, region: south,   lat: 29.76, lon: -95.37,  county_fips: "48201", county: Harris}
+  - {id: dallas,       name: Dallas,       state: TX, region: south,   lat: 32.78, lon: -96.80,  county_fips: "48113", county: Dallas}
+  - {id: atlanta,      name: Atlanta,      state: GA, region: south,   lat: 33.75, lon: -84.39,  county_fips: "13121", county: Fulton}
+  - {id: memphis,      name: Memphis,      state: TN, region: south,   lat: 35.15, lon: -90.05,  county_fips: "47157", county: Shelby}
+  - {id: denver,       name: Denver,       state: CO, region: west,    lat: 39.74, lon: -104.99, county_fips: "08031", county: Denver}
+  - {id: los_angeles,  name: Los Angeles,  state: CA, region: west,    lat: 34.05, lon: -118.24, county_fips: "06037", county: Los Angeles}

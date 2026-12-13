@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather Risk Intelligence Agent</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1b2430; --muted:#667085; --line:#e4e7ec; --accent:#1f4e8c;
+          --high:#c2410c; --medium:#a16207; --low:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 24px; border-bottom:1px solid var(--line); background:var(--panel); display:flex; align-items:baseline; gap:12px; }
+  header h1 { font-size:17px; margin:0; }
+  header span { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 380px; height: calc(100vh - 53px); }
+  #chat { display:flex; flex-direction:column; min-width:0; }
+  #log { flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:14px; }
+  .msg { max-width: 760px; padding:12px 16px; border-radius:10px; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:var(--accent); color:#fff; }
+  .bot { align-self:flex-start; background:var(--panel); border:1px solid var(--line); cursor:pointer; }
+  .bot.selected { outline:2px solid var(--accent); }
+  .bot .meta { margin-top:8px; font-size:12px; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; }
+  .badge { padding:1px 8px; border-radius:99px; border:1px solid var(--line); font-size:12px; }
+  .badge.high { color:var(--low); border-color:var(--low); }
+  .badge.medium { color:var(--medium); border-color:var(--medium); }
+  .badge.low, .badge.degraded { color:var(--high); border-color:var(--high); }
+  #samples { padding:0 24px 8px; display:flex; gap:8px; flex-wrap:wrap; }
+  #samples button { border:1px solid var(--line); background:var(--panel); border-radius:99px; padding:4px 12px; font-size:13px; cursor:pointer; color:var(--ink); }
+  form { display:flex; gap:8px; padding:12px 24px 20px; }
+  input[type=text] { flex:1; padding:11px 14px; border:1px solid var(--line); border-radius:8px; font-size:15px; }
+  form button { padding:0 18px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-size:15px; cursor:pointer; }
+  form button.secondary { background:var(--panel); color:var(--ink); border:1px solid var(--line); }
+  form button:disabled { opacity:.5; cursor:default; }
+  aside { border-left:1px solid var(--line); background:var(--panel); overflow-y:auto; padding:18px 20px; }
+  aside h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:18px 0 6px; }
+  aside h2:first-child { margin-top:0; }
+  aside ul { margin:0; padding-left:18px; }
+  aside li { margin-bottom:4px; }
+  .tool { border:1px solid var(--line); border-radius:8px; margin-bottom:8px; }
+  .tool summary { padding:6px 10px; cursor:pointer; font-family: ui-monospace, Menlo, monospace; font-size:12.5px; }
+  .tool pre { margin:0; padding:8px 10px; max-height:260px; overflow:auto; font-size:11.5px; background:#f9fafb; border-top:1px solid var(--line); }
+  .muted { color:var(--muted); font-size:13px; }
+  .warn { color:var(--high); font-size:13px; }
+  .typing { color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+<header><h1>Weather Risk Intelligence Agent</h1><span id="status">checking…</span></header>
+<main>
+  <section id="chat">
+    <div id="log"></div>
+    <div id="samples"></div>
+    <form id="form">
+      <input id="q" type="text" placeholder="Ask about hub weather risk…" autocomplete="off" autofocus>
+      <button type="button" id="mic" class="secondary" title="Voice input (Chrome)">🎤</button>
+      <button id="send">Send</button>
+    </form>
+  </section>
+  <aside id="details"><p class="muted">Select an answer to see its reasoning, assumptions and the tool calls behind it.</p></aside>
+</main>
+<script>
+const SAMPLES = [
+  "Which hubs in the Midwest are most exposed to winter disruption?",
+  "Compare Miami and Houston in terms of hurricane and flood exposure.",
+  "What percentage of days in Denver last year had snowfall?",
+  "Why is the Dallas hub's weather disruption risk high?",
+];
+let sessionId = null;
+const log = document.getElementById("log"), q = document.getElementById("q"), send = document.getElementById("send");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+
+fetch("/health").then(r => r.json()).then(h => {
+  document.getElementById("status").textContent =
+    `${h.llm_configured ? "LLM: " + h.models.join(" → ") : "LLM not configured (deterministic mode)"} · FEMA NRI ${h.nri.nri_version}`;
+});
+
+for (const s of SAMPLES) {
+  const b = document.createElement("button"); b.textContent = s; b.onclick = () => ask(s);
+  document.getElementById("samples").appendChild(b);
+}
+
+function add(cls, html) {
+  const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html;
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+
+async function ask(text) {
+  text = text.trim(); if (!text) return;
+  q.value = ""; send.disabled = true;
+  add("user", esc(text));
+  const pending = add("bot typing", "Thinking… (calling tools)");
+  try {
+    const r = await fetch("/chat", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message: text, session_id: sessionId})});
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const res = await r.json(); sessionId = res.session_id;
+    pending.className = "msg bot";
+    const a = res.answer;
+    pending.innerHTML = md(a.answer) + `<div class="meta">
+      <span class="badge ${a.confidence}">confidence: ${a.confidence}</span>
+      ${res.degraded ? '<span class="badge degraded">deterministic mode</span>' : ""}
+      <span>${res.model_used || "no LLM"} · ${res.tool_trace.length} tool call(s)</span></div>`;
+    pending.onclick = () => showDetails(res, pending); showDetails(res, pending);
+  } catch (e) {
+    pending.className = "msg bot"; pending.innerHTML = `<span class="warn">Request failed: ${esc(e.message)}</span>`;
+  } finally { send.disabled = false; q.focus(); }
+}
+
+function list(items) { return items && items.length ? "<ul>" + items.map(i => `<li>${md(i)}</li>`).join("") + "</ul>" : '<p class="muted">—</p>'; }
+
+function showDetails(res, el) {
+  document.querySelectorAll(".bot.selected").forEach(b => b.classList.remove("selected")); el.classList.add("selected");
+  const a = res.answer;
+  document.getElementById("details").innerHTML = `
+    <h2>Reasoning</h2>${list(a.key_points)}
+    <h2>Assumptions</h2>${list(a.assumptions)}
+    <h2>Confidence</h2><p><span class="badge ${a.confidence}">${a.confidence}</span> ${md(a.confidence_reason)}</p>
+    ${a.out_of_scope ? '<p class="warn">Marked out of scope.</p>' : ""}
+    ${res.warnings.length ? "<h2>Warnings</h2>" + res.warnings.map(w => `<p class="warn">${esc(w)}</p>`).join("") : ""}
+    <h2>Tool calls (${res.tool_trace.length})</h2>
+    ${res.tool_trace.map(t => `<details class="tool"><summary>${t.ok ? "✓" : "✗"} ${esc(t.name)}(${esc(JSON.stringify(t.args))}) · ${t.duration_ms} ms</summary>
+      <pre>${esc(JSON.stringify(t.ok ? t.result : t.error, null, 2))}</pre></details>`).join("") || '<p class="muted">none</p>'}
+    ${a.follow_up_suggestions.length ? "<h2>Try next</h2>" + a.follow_up_suggestions.map(f =>
+      `<p><a href="#" onclick="ask(${esc(JSON.stringify(f))});return false;">${esc(f)}</a></p>`).join("") : ""}
+    <p class="muted" style="margin-top:20px">Data: FEMA NRI & OpenFEMA, NOAA NWS, Open-Meteo.com (CC BY 4.0).</p>`;
+}
+
+document.getElementById("form").onsubmit = e => { e.preventDefault(); ask(q.value); };
+
+// Voice input (bonus): Web Speech API, supported in Chrome/Edge.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById("mic");
+if (!SR) { mic.disabled = true; mic.title = "Voice input not supported in this browser"; }
+else mic.onclick = () => {
+  const rec = new SR(); rec.lang = "en-US"; rec.interimResults = false;
+  mic.textContent = "●"; rec.onresult = ev => ask(ev.results[0][0].transcript);
+  rec.onend = () => mic.textContent = "🎤"; rec.start();
+};
+</script>
+</body>
+</html>
