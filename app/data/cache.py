@@ -125,7 +125,16 @@ def recent_alerts(limit: int = 20) -> list[dict]:
             "SELECT created_at, hub_id, payload, delivered FROM alert_events ORDER BY id DESC LIMIT ?",
             (limit,),
         ).fetchall()
-    return [
-        {"created_at": r[0], "hub_id": r[1], "payload": json.loads(r[2]), "delivered": bool(r[3])}
-        for r in rows
-    ]
+    return [{"created_at": _iso(r[0]), **json.loads(r[2]), "webhook_delivered": bool(r[3])} for r in rows]
+
+
+def score_history_summary() -> dict | None:
+    """When scores were last snapshotted (= last alert check) and for how many hubs; None if never."""
+    with connect() as conn:
+        row = conn.execute("SELECT MAX(computed_at), COUNT(DISTINCT hub_id) FROM score_history").fetchone()
+    return None if row[0] is None else {"last_check_at": _iso(row[0]), "hubs_with_baseline": row[1]}
+
+
+def _iso(ts: float) -> str:
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds")

@@ -56,6 +56,25 @@ def check(webhook_url: str | None = None) -> dict:
             "changes": changes, "webhook_configured": bool(webhook_url)}
 
 
+def status(limit: int = 20) -> dict:
+    """What GET /alerts shows: the rule, whether a check ever ran, and the latest alerts (newest first)."""
+    history = cache.score_history_summary()
+    alerts = cache.recent_alerts(limit)
+    if history is None:
+        note = "No check has run yet. POST /alerts/run once to store a baseline; later runs compare against it."
+    elif not alerts:
+        note = "Checks have run and no hub's score changed enough to alert."
+    else:
+        note = f"{len(alerts)} alert(s), newest first."
+    return {
+        "rule": {"overall_change_points": THRESHOLD, "or_tier_change": True},
+        "webhook_configured": bool(config.env("ALERT_WEBHOOK_URL")),
+        "last_check": history,
+        "note": note,
+        "alerts": alerts,
+    }
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 

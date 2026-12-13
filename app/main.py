@@ -90,4 +90,5 @@ def run_alerts():
 
 @app.get("/alerts")
 def alerts(limit: int = Query(20, ge=1, le=200)):
-    return cache.recent_alerts(limit)
+    """Alert rule, when the last check ran, and the latest alerts (newest first)."""
+    return job.status(limit)
