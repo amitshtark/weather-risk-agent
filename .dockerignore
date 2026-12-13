@@ -1,0 +1,7 @@
+.env
+.venv
+.git
+data/app.db
+evals/reports
+docs/session
+__pycache__

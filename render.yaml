@@ -1,0 +1,16 @@
+# Render Blueprint: New > Blueprint > pick this repo. GEMINI_API_KEY is entered in the Render dashboard.
+services:
+  - type: web
+    name: weather-risk-agent
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.5
+      - key: GEMINI_API_KEY
+        sync: false            # secret: Render asks for it on first deploy, never stored in git
+      - key: ALERT_INTERVAL_MINUTES
+        value: "0"

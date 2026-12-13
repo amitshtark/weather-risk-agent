@@ -94,3 +94,12 @@ thresholds live in [config/scoring.yaml](config/scoring.yaml).
 
 FEMA National Risk Index & OpenFEMA · NOAA National Weather Service (api.weather.gov) ·
 Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0).
+
+## Deploy
+
+**Render (free):** push the repo to GitHub, then in Render choose *New → Blueprint* and select the repo.
+`render.yaml` defines the service; Render asks for `GEMINI_API_KEY` on the first deploy (it is never in git).
+Free instances sleep after ~15 min idle: the first request after that takes ~1 min while the server wakes and
+re-warms the data cache (the SQLite cache lives on the instance's temporary disk).
+
+**Any container host:** `docker build -t weather-risk-agent . && docker run -p 8000:8000 -e GEMINI_API_KEY=... weather-risk-agent`.

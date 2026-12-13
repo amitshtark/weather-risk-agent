@@ -43,6 +43,7 @@ data/nri_snapshot.json        committed NRI extract (13 counties, version Dec 20
 evals/cases.yaml              25 eval cases, each with tags (core, smoke, hallucination, partial_request, …) + check types
 evals/run.py                  runner: select_cases (tag filters), evaluate (checks), ungrounded_numbers (hallucination check)
 tests/                        offline pytest: test_engine, test_agent_loop (fake Gemini), test_tools_and_data, test_alerts, test_eval_checks
+render.yaml, Dockerfile        deployment: Render blueprint (GEMINI_API_KEY set in dashboard) / portable image
 docs/                         ARCHITECTURE.md, DECISIONS.md (D1–D5), session/ (AI session log, a deliverable)
 ```
 
