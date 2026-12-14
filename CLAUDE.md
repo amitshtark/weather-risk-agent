@@ -44,7 +44,8 @@ evals/cases.yaml              25 eval cases, each with tags (core, smoke, halluc
 evals/run.py                  runner: select_cases (tag filters), evaluate (checks), ungrounded_numbers (hallucination check)
 tests/                        offline pytest: test_engine, test_agent_loop (fake Gemini), test_tools_and_data, test_alerts, test_eval_checks
 render.yaml, Dockerfile        deployment: Render blueprint (GEMINI_API_KEY set in dashboard) / portable image
-docs/                         ARCHITECTURE.md, DECISIONS.md (D1–D5), session/ (AI session log, a deliverable)
+docs/                         OVERVIEW.md (1-page submission summary), ARCHITECTURE.md, DECISIONS.md (D1–D6), session/ (AI session log, kept local)
+submission/                   gitignored: overview PDF, session zip, email text for the submission
 ```
 
 ## Where to change what

@@ -5,6 +5,8 @@ disruption. It answers questions like *"Which Midwest hubs are most exposed to w
 *"Why is Dallas high-risk?"*. Every number comes from a **deterministic scoring engine** fed by public
 data. The LLM (Gemini) only picks tools and explains the results.
 
+- **Live demo:** https://weather-risk-agent-vhoc.onrender.com (free tier: first request after idle takes ~1 min)
+- One-page overview: [docs/OVERVIEW.md](docs/OVERVIEW.md)
 - Architecture, repo structure, storage: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Every design decision and why: [docs/DECISIONS.md](docs/DECISIONS.md)
 

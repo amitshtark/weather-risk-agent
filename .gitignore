@@ -8,3 +8,6 @@ evals/reports/
 
 # AI session export: delivered separately (contains personal data), kept locally only
 docs/session/*.zip
+
+# Submission package (PDF, session export, email text): sent by email, not in the repo
+submission/
